@@ -5,6 +5,7 @@ client/dist
 .deploy.env
 backups
 data
+site
 _to_delete
 *.bat
 *.md

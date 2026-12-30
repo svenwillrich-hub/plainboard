@@ -19,6 +19,7 @@ services:
       PGUSER: plainboard
       PGDATABASE: plainboard
       PGPASSWORD: lokal
+    volumes: ["./site:/app/site:ro"]
     depends_on:
       db: { condition: service_healthy }
     init: true

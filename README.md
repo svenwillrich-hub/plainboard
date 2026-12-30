@@ -52,12 +52,16 @@ Choose "From Miro" on the start page and paste the access token of your own Miro
    SSH_HOST=root@your-server
    SSH_KEY=~/.ssh/your-key
    DOMAIN=board.example.com
-   PRIVACY_URL=https://example.com/privacy
    ```
-2. Set `ADMIN_PASSWORD` (12+ characters) and `MCP_KEY` (24+) as environment variables and run `python scripts/deploy.py zugang`.
-3. Run `python scripts/deploy.py ausrollen`. On Windows, `release.bat` commits, pushes and rolls out.
+2. Copy `site.example` to `site` and write your own "About me" and privacy pages (`about.en.md`, `about.de.md`, `privacy.en.md`, `privacy.de.md`, `photo.webp`). They are linked in the footer and stay out of Git.
+3. Set `ADMIN_PASSWORD` (12+ characters) and `MCP_KEY` (24+) as environment variables and run `python scripts/deploy.py zugang`.
+4. Run `python scripts/deploy.py ausrollen`. On Windows, `release.bat` commits, pushes and rolls out.
 
 The server refuses to start on HTTPS with short secrets. A backup is written every day to `backups/` and kept for 30 days; copy it off the server from time to time.
+
+## Author
+
+Made by [Dr. Sven-Erik Willrich](https://svenwillrich.de/).
 
 ## Built with
 

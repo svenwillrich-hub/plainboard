@@ -4,6 +4,7 @@ client/dist/
 .deploy.env
 backups/
 data/
+site/
 _to_delete/
 __pycache__/
 *.log

@@ -1,3 +1,4 @@
+import { Credit } from './Info.jsx'
 import { useEffect, useState } from 'react'
 import { Plus, MoreHorizontal, Lock, Search, Download, Bot, LogOut, Pencil, Copy, LayoutTemplate, Trash2 } from 'lucide-react'
 import { NAME } from '../../shared/brand.mjs'
@@ -31,7 +32,7 @@ export default function Home({ out }) {
             <button onClick={async () => { cl(); await api(`/boards/${b.id}/duplicate`, 'POST', { name: t('copyOf', b.name) }); load() }}><Copy size={16} />{t('duplicate')}</button>
             <button onClick={async () => { cl(); await api('/boards/' + b.id, 'PATCH', { template: !b.template }); load() }}><LayoutTemplate size={16} />{t(b.template ? 'noTemplate' : 'asTemplate')}</button>
             <button className="danger" onClick={() => { cl(); open(<Dialog title={t('delBoard')} onClose={close}><p>{t('delBoardText', b.name)}</p><footer><button className="btn" autoFocus onClick={close}>{t('cancel')}</button><button className="btn bad" onClick={async () => { await api('/boards/' + b.id, 'DELETE'); close(); load() }}>{t('del')}</button></footer></Dialog>) }}><Trash2 size={16} />{t('del')}</button></>}</Pop></article>)}</div></section>
-    </main>{dlg}</div>
+    </main><Credit />{dlg}</div>
 }
 const N = ({ x, y, c, s = 13 }) => <rect x={x} y={y} width={s} height={s} fill={c} />
 function TplArt({ k }) {

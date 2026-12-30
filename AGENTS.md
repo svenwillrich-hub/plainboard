@@ -2,7 +2,7 @@
 
 - `shared/` läuft im Browser **und** auf dem Server: Datenmodell (`model.mjs`), Geometrie (`geo.mjs`), Textumbruch (`text.mjs`), Zeichnen (`draw.mjs`), Beschreibungsformat für MCP und Vorlagen (`spec.mjs`), Tabellen (`table.mjs`), Bausteine (`blocks.mjs`), Vorlagen (`templates.mjs`), Name (`brand.mjs`).
 - `server/`: `index.mjs` (HTTP, Anmeldung, WebSocket), `rooms.mjs` (Live-Dokumente mit Yjs, Speichern, Stände), `pipe.mjs` (Ersatzweg per Long Polling, wenn ein Netz WebSockets sperrt), `mcp.mjs`, `miro.mjs`, `render.mjs` (Bilder auf dem Server), `db.mjs` (PostgreSQL 16).
-- `client/src/`: `editor.js` (Kamera, Werkzeuge, Auswahl, eigener Canvas), `Board.jsx`, `Panels.jsx` (Suche, Kommentare, Bibliothek, Reaktionen, QR-Code), `Home.jsx`, `Miro.jsx`, `main.jsx` (Anmeldung, Beitritt), `i18n.js`, `net.js`, `styles.css`.
+- `client/src/`: `editor.js` (Kamera, Werkzeuge, Auswahl, eigener Canvas), `Board.jsx`, `Panels.jsx` (Suche, Kommentare, Bibliothek, Reaktionen, QR-Code), `Home.jsx`, `Miro.jsx`, `Info.jsx` (Fußzeile, Über mich, Datenschutz), `main.jsx` (Anmeldung, Beitritt), `i18n.js`, `net.js`, `styles.css`.
 
 ## Regeln
 
@@ -22,6 +22,7 @@
 ## Veröffentlichen
 
 - Das Repository ist öffentlich: keine Zugangsdaten, Serveradressen, Namen von Kunden oder echten Board-Inhalte, auch nicht in Tests.
+- Texte für „Über mich“ und „Datenschutz“ liegen in `site/` (nicht in Git). Ändert sich, was die App speichert oder weitergibt, `site/privacy.*.md` anpassen.
 - Serverdaten stehen in `.deploy.env` (nicht in Git), Geheimnisse nur auf dem Server und im Passwortmanager.
 - `release.bat`: prüfen, committen, zu GitHub, dann `scripts/deploy.py ausrollen`. Nur auf ausdrücklichen Wunsch ausführen.
 - Zurück zur vorherigen Fassung: `py -3 scripts/deploy.py zurueck`.

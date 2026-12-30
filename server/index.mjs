@@ -1,5 +1,5 @@
 import http from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { createHmac, randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,7 +20,7 @@ import { tools, handle } from './mcp.mjs'
 const PORT = +process.env.PORT || 3000, BASE = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, ''), SECURE = BASE.startsWith('https:')
 const ADMIN = process.env.ADMIN_PASSWORD || '', MCP_KEY = process.env.MCP_KEY || ''
 if (!ADMIN || (SECURE && (ADMIN.length < 12 || MCP_KEY.length < 24))) { console.error('ADMIN_PASSWORD (live: at least 12 characters) and MCP_KEY (live: at least 24) must be set.'); process.exit(1) }
-const DIST = fileURLToPath(new URL('../client/dist/', import.meta.url)), MAX = 40e6
+const DIST = fileURLToPath(new URL('../client/dist/', import.meta.url)), SITE = fileURLToPath(new URL('../site/', import.meta.url)), MAX = 40e6
 await init()
 let SECRET = await getSetting('secret'); if (!SECRET) await setSetting('secret', SECRET = randomBytes(32).toString('hex'))
 
@@ -113,16 +113,21 @@ async function route(req, res, url) {
     const [a] = await q('select mime,data,name from assets where id=$1', [p.slice(3)]); if (!a) throw new E(404, 'not_found')
     res.writeHead(200, { 'content-type': a.mime, ...(a.mime === 'application/octet-stream' || url.searchParams.has('dl') ? { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(a.name || 'datei').replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16))}` } : {}), 'cache-control': 'private, max-age=31536000, immutable', 'content-security-policy': a.mime === 'application/pdf' ? "frame-ancestors 'self'" : "default-src 'none'; style-src 'unsafe-inline'; sandbox" }); return res.end(a.data)
   }
+  if (p === '/site/photo.webp') { const b = await readFile(SITE + 'photo.webp').catch(() => { throw new E(404, 'not_found') }); res.writeHead(200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=3600' }); return res.end(b) }
   if (!p.startsWith('/api/')) return page(req, res, p)
   // Schreibende Aufrufe nur von der eigenen Seite
   if (m !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) throw new E(403, 'origin')
+  if (p === '/api/site') { // Texte des Betreibers aus dem Ordner site/, notfalls in der anderen Sprache
+    const l = url.searchParams.get('lang') === 'de' ? ['de', 'en'] : ['en', 'de'], text = async k => { for (const x of l) try { return await readFile(SITE + `${k}.${x}.md`, 'utf8') } catch { } }
+    return send({ about: await text('about'), privacy: await text('privacy'), photo: await stat(SITE + 'photo.webp').then(() => true, () => false) })
+  }
   if (p === '/api/login' && m === 'POST') {
     if (limited(req, 'login', 10)) throw new E(429, 'too_many')
     if (!same((await json(req)).password || '', ADMIN)) { fail(req, 'login'); throw new E(401, 'password') }
     return send({ ok: true }, 200, { 'set-cookie': `pb_admin=${sign({ a: mac('admin' + ADMIN), exp: Date.now() + 90 * DAY })}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${90 * 86400}${SECURE ? '; Secure' : ''}` })
   }
   if (p === '/api/logout' && m === 'POST') return send({ ok: true }, 200, { 'set-cookie': 'pb_admin=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' })
-  if (p === '/api/me') return send({ admin: isAdmin(req), privacy: process.env.PRIVACY_URL || undefined })
+  if (p === '/api/me') return send({ admin: isAdmin(req) })
   if (p === '/api/join' && m === 'POST') {
     const a = await json(req), admin = isAdmin(req); let b
     if (a.board && admin) b = await row(String(a.board)); else if (a.key) [b] = await q('select * from boards where edit_key=$1 or view_key=$1', [String(a.key)])

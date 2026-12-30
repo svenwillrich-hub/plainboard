@@ -8,14 +8,17 @@
 
 Ausgerollt wird immer der Commit, nie der Arbeitsstand. Vor dem Umschalten wird die Datenbank gesichert.
 Antwortet die neue Fassung nicht, läuft automatisch wieder die vorherige.
-Welcher Server: Datei .deploy.env neben der README (nicht in Git) mit SSH_HOST, SSH_KEY, DOMAIN, freiwillig PRIVACY_URL.
+Welcher Server: Datei .deploy.env neben der README (nicht in Git) mit SSH_HOST, SSH_KEY, DOMAIN.
+Der Ordner site/ (Über mich, Datenschutz, photo.webp; Vorlage: site.example) geht mit auf den Server.
 Geheimnisse stehen nur auf dem Server in /docker/plainboard/.env und werden nie ausgegeben.
 """
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.request
 from pathlib import Path
@@ -127,6 +130,14 @@ def ausrollen():
     ziel = "/docker/plainboard/.build"
     if ssh(f"rm -rf {ziel} && mkdir -p {ziel} && tar -xzf - -C {ziel}", git("archive", "--format=tar.gz", "HEAD", roh=True)):
         sys.exit("Übertragung fehlgeschlagen. Auf dem Server wurde nichts umgeschaltet.")
+    if (ROOT / "site").is_dir():
+        puffer = io.BytesIO()
+        with tarfile.open(fileobj=puffer, mode="w:gz") as tar:
+            for f in sorted((ROOT / "site").iterdir()):
+                if f.suffix in (".md", ".webp"):
+                    tar.add(f, f.name)
+        if ssh("cd /docker/plainboard && mkdir -p site && tar -xzf - --no-same-owner --no-same-permissions -C site && chmod -R a+rX site", puffer.getvalue()):
+            sys.exit("Die Texte aus site/ ließen sich nicht übertragen.")
     if ssh("bash -s", f"SHA={sha}\n{AUSROLLEN}".encode()):
         sys.exit("Ausrollen fehlgeschlagen, siehe oben.")
     url = f"https://{CFG['DOMAIN']}"
@@ -143,8 +154,6 @@ def ausrollen():
 
 def zugang():
     w = {k: CFG.get(k, "") for k in ("ADMIN_PASSWORD", "MCP_KEY", "DOMAIN")}
-    if CFG.get("PRIVACY_URL"):
-        w["PRIVACY_URL"] = CFG["PRIVACY_URL"]
     if len(w["ADMIN_PASSWORD"]) < 12 or len(w["MCP_KEY"]) < 24:
         sys.exit("ADMIN_PASSWORD braucht mindestens 12, MCP_KEY mindestens 24 Zeichen.")
     if not all(re.fullmatch(r"[\w.:/-]+", v) for v in w.values()):

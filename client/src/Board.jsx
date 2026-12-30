@@ -4,6 +4,7 @@ import { Editor } from './editor.js'
 import { Net, api } from './net.js'
 import { t, funName, useLang, getLang } from './i18n.js'
 import { Btn, CopyField, Dialog, Lang, Logo, Pop, download } from './ui.jsx'
+import { Credit } from './Info.jsx'
 import { COLORS, me as loadMe, saveMe } from './main.jsx'
 import { MiroExport } from './Miro.jsx'
 import { SearchBar, Pins, CommentList, Library, React_, raised, Floats, Qr } from './Panels.jsx'
@@ -66,7 +67,7 @@ function Chrome({ ed, m, info, where, name, setName, say, ready }) {
     const k = e => { if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(Math.min(ed.frames.length - 1, slide + 1)) } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); show(Math.max(0, slide - 1)) } else if (e.key === 'Escape') end() }
     const r = () => setTimeout(() => ed.present && ed.fit(ed.get(ed.present), { pad: [24, 24, 24, 24], max: 6, quick: true }), 80), fs = () => { if (!document.fullscreenElement && ed.wasFs) { ed.wasFs = false; end() } else ed.wasFs = !!document.fullscreenElement; r() }
     addEventListener('keydown', k); addEventListener('resize', r); document.addEventListener('fullscreenchange', fs); return () => { removeEventListener('keydown', k); removeEventListener('resize', r); document.removeEventListener('fullscreenchange', fs) } }, [slide])
-  if (slide !== null) return <div className="panel pres"><Btn label={t('prev')} onClick={() => show(Math.max(0, slide - 1))} disabled={!slide}><ChevronLeft /></Btn><span>{slide + 1} / {frames.length}</span><Btn label={t('next')} onClick={() => show(Math.min(frames.length - 1, slide + 1))} disabled={slide >= frames.length - 1}><ChevronRight /></Btn>{host && <label className="chk"><input type="checkbox" onChange={e => lead(e.target.checked)} />{t('lead')}</label>}<button className="btn" onClick={end}>{t('endPresent')}</button></div>
+  if (slide !== null) return <><Credit className="stagebar" /><div className="panel pres"><Btn label={t('prev')} onClick={() => show(Math.max(0, slide - 1))} disabled={!slide}><ChevronLeft /></Btn><span>{slide + 1} / {frames.length}</span><Btn label={t('next')} onClick={() => show(Math.min(frames.length - 1, slide + 1))} disabled={slide >= frames.length - 1}><ChevronRight /></Btn>{host && <label className="chk"><input type="checkbox" onChange={e => lead(e.target.checked)} />{t('lead')}</label>}<button className="btn" onClick={end}>{t('endPresent')}</button></div></>
   const exp = async kind => { say(t('exporting')); try {
     const file = name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() || 'Board', png = async cv => download(await new Promise(r => cv.toBlob(r)), file + '.png')
     if (kind === 'sel') { const ids = ed.withKids(ed.sel); await png(await ed.shot(ed.selBox(), { only: ids, pad: 10 })) }
@@ -74,7 +75,7 @@ function Chrome({ ed, m, info, where, name, setName, say, ready }) {
     else { const { jsPDF } = await import('jspdf'); let pdf; for (const f of ed.frames) { const cv = await ed.shot(f, { max: 2800, scale: 2 }), W = 842, H = W * f.h / f.w, o = W > H ? 'l' : 'p'; pdf ? pdf.addPage([W, H], o) : pdf = new jsPDF({ unit: 'pt', format: [W, H], orientation: o, compress: true }); pdf.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, W, H) } download(pdf.output('blob'), file + '.pdf') }
     say(null) } catch (e) { console.error(e); say(t('exportFail')) } }
   const rename = async v => { v = v.trim(); if (!v || v === name) return; try { await api('/boards/' + info.id, 'PATCH', { name: v }); setName(v) } catch { say(t('error')) } }
-  return <>
+  return <><Credit />
     <div className="top left"><div className="panel bar">
       {host ? <a className="ib" href="/" aria-label={t('home')} data-tip={t('home')} data-side="bottom"><Logo /></a> : <span className="ib"><Logo /></span>}
       {host ? <input className="title" key={name} defaultValue={name} size={Math.min(40, Math.max(8, name.length))} aria-label={t('name')} onBlur={e => rename(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Escape') e.target.value = name; e.target.blur() } }} /> : <span className="title">{name}</span>}
