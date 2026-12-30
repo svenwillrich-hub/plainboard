@@ -1,0 +1,74 @@
+# Betrieb auf einem Server hinter Traefik (HTTPS). Ausgerollt wird mit scripts/deploy.py.
+# Erwartet neben dieser Datei eine .env mit: DOMAIN, ADMIN_PASSWORD (ab 12 Zeichen), MCP_KEY (ab 24 Zeichen),
+# DB_PASSWORD, freiwillig MIRO_TOKEN und PRIVACY_URL. Netz "traefik-proxy" und Zertifikat "mytlschallenge" gibt es schon.
+# Boards und Dateien liegen in ./data/db, tägliche Sicherungen 30 Tage lang in ./backups.
+name: plainboard
+x-logging: &logging { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+services:
+  app:
+    image: plainboard:latest
+    pull_policy: never
+    environment:
+      PUBLIC_URL: https://${DOMAIN:?}
+      TRUST_PROXY: "1"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      MCP_KEY: ${MCP_KEY:?}
+      MIRO_TOKEN: ${MIRO_TOKEN:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
+      PGHOST: db
+      PGUSER: plainboard
+      PGDATABASE: plainboard
+      PGPASSWORD: ${DB_PASSWORD:?}
+    depends_on:
+      db: { condition: service_healthy }
+    init: true
+    restart: unless-stopped
+    mem_limit: 1g
+    pids_limit: 300
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [traefik-proxy, intern]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-proxy
+      - traefik.http.routers.plainboard.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.plainboard.entrypoints=websecure
+      - traefik.http.routers.plainboard.tls.certresolver=mytlschallenge
+      - traefik.http.services.plainboard.loadbalancer.server.port=3000
+
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: plainboard, POSTGRES_DB: plainboard, POSTGRES_PASSWORD: "${DB_PASSWORD:?}" }
+    volumes: ["./data/db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U plainboard"], interval: 5s, timeout: 5s, retries: 20 }
+    restart: unless-stopped
+    mem_limit: 1g
+    logging: *logging
+    networks: [intern]
+
+  backup:
+    image: postgres:16-alpine
+    environment: { PGHOST: db, PGUSER: plainboard, PGDATABASE: plainboard, PGPASSWORD: "${DB_PASSWORD:?}" }
+    volumes: ["./backups:/backups"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -o pipefail; umask 077
+        while true; do
+          f=/backups/plainboard-$$(date +%F).sql.gz
+          if pg_dump | gzip > "$$f.tmp"; then mv "$$f.tmp" "$$f" && echo "[backup] $$f"; else rm -f "$$f.tmp"; echo "[backup] FEHLER beim Export"; fi
+          find /backups -name 'plainboard-*.sql.gz' -mtime +30 -delete
+          sleep 86400
+        done
+    depends_on:
+      db: { condition: service_healthy }
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    networks: [intern]
+
+networks:
+  traefik-proxy: { external: true }
+  intern: {}

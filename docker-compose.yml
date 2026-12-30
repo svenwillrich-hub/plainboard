@@ -1,0 +1,40 @@
+# Lokale Entwicklung (start.bat / stop.bat).
+#   http://localhost:8090      Plainboard, Passwort aus .env (ADMIN_PASSWORD), sonst: lokal
+#   http://localhost:8090/mcp  MCP-Server, Schlüssel lokal: lokal
+# Nur von diesem Rechner erreichbar (127.0.0.1). Andere Werte bei Bedarf in einer Datei .env setzen.
+# Boards und Bilder liegen im Docker-Volume "plainboard_db" und bleiben bei stop.bat erhalten.
+name: plainboard
+services:
+  app:
+    build: .
+    image: plainboard:local
+    ports:
+      - "127.0.0.1:8090:3000"
+    environment:
+      PUBLIC_URL: http://localhost:8090
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-lokal}
+      MCP_KEY: ${MCP_KEY:-lokal}
+      MIRO_TOKEN: ${MIRO_TOKEN:-}
+      PGHOST: db
+      PGUSER: plainboard
+      PGDATABASE: plainboard
+      PGPASSWORD: lokal
+    depends_on:
+      db: { condition: service_healthy }
+    init: true
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: plainboard, POSTGRES_DB: plainboard, POSTGRES_PASSWORD: lokal }
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plainboard"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  db:

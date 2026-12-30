@@ -1,0 +1,10 @@
+node_modules
+client/dist
+.git
+.env
+.deploy.env
+backups
+data
+_to_delete
+*.bat
+*.md

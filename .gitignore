@@ -1,0 +1,9 @@
+node_modules/
+client/dist/
+.env
+.deploy.env
+backups/
+data/
+_to_delete/
+__pycache__/
+*.log
