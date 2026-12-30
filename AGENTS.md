@@ -1,7 +1,7 @@
 # Plainboard – Arbeitsweise und Aufbau
 
 - `shared/` läuft im Browser **und** auf dem Server: Datenmodell (`model.mjs`), Geometrie (`geo.mjs`), Textumbruch (`text.mjs`), Zeichnen (`draw.mjs`), Beschreibungsformat für MCP und Vorlagen (`spec.mjs`), Tabellen (`table.mjs`), Bausteine (`blocks.mjs`), Vorlagen (`templates.mjs`), Name (`brand.mjs`).
-- `server/`: `index.mjs` (HTTP, Anmeldung, WebSocket), `rooms.mjs` (Live-Dokumente mit Yjs, Speichern, Stände), `mcp.mjs`, `miro.mjs`, `render.mjs` (Bilder auf dem Server), `db.mjs` (PostgreSQL 16).
+- `server/`: `index.mjs` (HTTP, Anmeldung, WebSocket), `rooms.mjs` (Live-Dokumente mit Yjs, Speichern, Stände), `pipe.mjs` (Ersatzweg per Long Polling, wenn ein Netz WebSockets sperrt), `mcp.mjs`, `miro.mjs`, `render.mjs` (Bilder auf dem Server), `db.mjs` (PostgreSQL 16).
 - `client/src/`: `editor.js` (Kamera, Werkzeuge, Auswahl, eigener Canvas), `Board.jsx`, `Panels.jsx` (Suche, Kommentare, Bibliothek, Reaktionen, QR-Code), `Home.jsx`, `Miro.jsx`, `main.jsx` (Anmeldung, Beitritt), `i18n.js`, `net.js`, `styles.css`.
 
 ## Regeln

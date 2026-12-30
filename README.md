@@ -7,7 +7,7 @@ A simple self-hosted online whiteboard for workshops. Guests join by link, no ac
 - **Board:** sticky notes, text, shapes, connectors, pen, frames, tables, emoji, images, files. PDFs show a preview and can be laid out page by page.
 - **Insert:** drag and drop files, paste images, paste ranges from a spreadsheet as a table, insert ready-made building blocks and templates.
 - **Workshops:** hidden writing, dot voting, timer, reactions, raise hand, comments, "bring everyone to me", presentation mode, QR code for joining.
-- **Together:** live cursors, simultaneous typing, edit and view-only links, optional board password.
+- **Together:** live cursors, simultaneous typing, edit and view-only links, optional board password. Falls back to plain HTTPS where a network blocks WebSockets.
 - **Keep:** search, version history, export as PNG or PDF, import from and export to Miro.
 - **MCP server:** create, read, view, change and comment on boards.
 

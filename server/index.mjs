@@ -7,6 +7,7 @@ import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib'
 import { WebSocketServer } from 'ws'
 import { loadImage } from '@napi-rs/canvas'
 import { q, init, getSetting, setSetting, sweepAssets } from './db.mjs'
+import { Pipe, pipes } from './pipe.mjs'
 import { room, drop, kick, online, saveAll, snapshot, restore, cloneDoc, docOf } from './rooms.mjs'
 import { render, measure } from './render.mjs'
 import { TEMPLATES, build } from '../shared/templates.mjs'
@@ -132,6 +133,16 @@ async function route(req, res, url) {
       const old = open(a.ticket); if (!(old && old.b === b.id && old.pw === mac(b.pw)) && (!a.password || !check(a.password, b.pw))) { if (a.password) fail(req, 'pw' + b.id); return send({ need: 'password', name: b.name, wrong: !!a.password }) }
     }
     return send({ ticket: sign({ b: b.id, r: role, k: role === 'admin' ? 0 : mac(a.key), pw: b.pw ? mac(b.pw) : 0, exp: Date.now() + 30 * DAY }), id: b.id, name: b.name, role })
+  }
+  if (p === '/api/live' && m === 'POST') {
+    const t = await ticket(req.headers['x-ticket']), r = t && await room(t.b); if (!r) throw new E(403, 'forbidden'); if (pipes.size >= 1000) throw new E(503, 'busy')
+    const c = new Pipe(); r.join(c, t.r); return send({ id: c.id })
+  }
+  if (p.startsWith('/api/live/')) {
+    const c = pipes.get(p.slice(10)); if (!c) throw new E(410, 'gone')
+    if (m === 'DELETE') { c.close(); return send({ ok: true }) }
+    if (m === 'POST') { if (c.readyState !== 1) throw new E(410, 'gone'); const b = await read(req, 16e6); try { c.push(b) } catch { throw new E(400, 'frame') } return send({ ok: true }) }
+    const b = await c.pull(res); res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', ...(c.readyState !== 1 ? { 'x-closed': c.code } : {}) }); return res.end(b)
   }
   if (p === '/api/asset' && m === 'POST') {
     const t = await ticket(req.headers['x-ticket']); if (!t || t.r === 'view') throw new E(403, 'forbidden'); if (t.r !== 'admin') { if (limited(req, 'up' + t.b, 200)) throw new E(429, 'too_many'); fail(req, 'up' + t.b) }

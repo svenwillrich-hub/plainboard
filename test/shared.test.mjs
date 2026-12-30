@@ -79,3 +79,9 @@ test('Tabellen: Zellen, Zeilen und Spalten', async () => {
   const e = setEdge(t, 'cols', 0, 30); assert.equal(Math.round(e.cols[0].w - e.cols[1].w), 60); assert.equal(growRow(t, 0, 10), null); assert.ok(growRow(t, 0, 300).h > t.h); assert.equal(tableShapes(t).length, 4); assert.equal(cellEl(t, 9, 9), null)
 })
 test('Alle Bausteine lassen sich in beiden Sprachen bauen', async () => { const { BLOCKS, GROUPS, tr } = await import('../shared/blocks.mjs'); for (const b of BLOCKS) for (const l of ['en', 'de']) { assert.ok(GROUPS.includes(b.g)); assert.ok(fromSpecs(b.build(tr(l)), new Map(), measure).els.length, b.key) } })
+test('Ersatzweg ohne WebSocket: Pakete packen, lesen, warten', async () => {
+  const { packFrames, readFrames } = await import('../shared/frames.mjs'), { Pipe, pipes } = await import('../server/pipe.mjs'), { EventEmitter } = await import('node:events')
+  const l = [new Uint8Array([1, 2]), new Uint8Array(0), new Uint8Array(300).fill(7)]; assert.deepEqual([...readFrames(packFrames(l))].map(b => [...b]), l.map(b => [...b])); assert.throws(() => [...readFrames(new Uint8Array([0, 0, 0, 9, 1]))])
+  const p = new Pipe(), got = []; p.on('message', d => got.push([...d])); p.push(packFrames([l[0]])); assert.deepEqual(got, [[1, 2]])
+  const w = p.pull(new EventEmitter()); p.send(l[0]); assert.deepEqual([...await w], [0, 0, 0, 2, 1, 2]); const x = p.pull(new EventEmitter()); p.close(4004); assert.equal((await x).length, 0); assert.equal(p.code, 4004); pipes.delete(p.id)
+})

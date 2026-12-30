@@ -22,12 +22,15 @@ function Login({ done }) {
   const go = async e => { e.preventDefault(); setB(true); try { await api('/login', 'POST', { password: new FormData(e.target).get('password') }); done() } catch (x) { set(t(x.status === 429 ? 'tooMany' : x.status === 401 ? 'wrongPw' : 'error')); setB(false) } }
   return <main className="gate"><div className="corner"><Lang /></div><form className="card" onSubmit={go}><div className="brand"><Logo s={34} /><b>{NAME}</b></div><h1>{t('loginTitle')}</h1><div className="field"><label htmlFor="pw">{t('password')}</label><input id="pw" name="password" type="password" autoComplete="current-password" autoFocus required /></div>{err && <p className="err" role="alert">{err}</p>}<button className="btn pri big" disabled={busy}>{t('login')}</button><p className="hint">{t('loginHint')}</p><Privacy /></form></main>
 }
+/** Nur unsere eigene Antwort zählt: Startet der Server gerade neu, meldet der Proxy davor auch 404. */
+const missing = e => e.status === 404 && e.message === 'not_found'
 function Join({ where }) { // where: {key} oder {board}
   const [s, set] = useState({ load: true }), [err, setErr] = useState(''), m = me(), store = 'pb_t_' + (where.key || where.board)
   const ask = async password => api('/join', 'POST', { ...where, password, ticket: localStorage[store] || undefined })
   const enter = (r, name) => { if (name !== undefined) saveMe({ name: name.trim().slice(0, 40), known: true }); if (r.role !== 'admin') localStorage[store] = r.ticket; set({ in: r }) }
-  useEffect(() => { ask().then(r => (r.need ? set({ r }) : r.role === 'admin' || m.known ? enter(r) : set({ r })), e => set({ bad: e.status === 404 ? 'notFound' : 'error' })) }, [])
-  if (s.in) return <Board info={s.in} where={where} again={async () => { const r = await api('/join', 'POST', { ...where, ticket: localStorage[store] || undefined }).catch(e => { if (e.status === 404) throw Object.assign(e, { fatal: 'kicked' }); throw e }); if (r.need) throw Object.assign(new Error('pw'), { fatal: 'kicked' }); return r.ticket }} />
+  const patient = async n => { try { return await ask() } catch (e) { if (missing(e) || !n) throw e; await new Promise(r => setTimeout(r, 1500)); return patient(n - 1) } }
+  useEffect(() => { patient(6).then(r => (r.need ? set({ r }) : r.role === 'admin' || m.known ? enter(r) : set({ r })), e => set({ bad: missing(e) ? 'notFound' : 'error' })) }, [])
+  if (s.in) return <Board info={s.in} where={where} again={async () => { const r = await api('/join', 'POST', { ...where, ticket: localStorage[store] || undefined }).catch(e => { if (missing(e)) throw Object.assign(e, { fatal: 'kicked' }); throw e }); if (r.need) throw Object.assign(new Error('pw'), { fatal: 'kicked' }); return r.ticket }} />
   if (s.load) return <main className="gate"><p className="hint">{t('loading')}</p></main>
   if (s.bad) return <main className="gate"><div className="card"><div className="brand"><Logo s={34} /><b>{NAME}</b></div><p>{t(s.bad)}</p></div></main>
   const go = async e => { e.preventDefault(); const f = new FormData(e.target); try { const r = s.r.need ? await ask(f.get('password')) : s.r; if (r.need) return setErr(t('wrongPw')); enter(r, f.get('name') || '') } catch (x) { setErr(t(x.status === 429 ? 'tooMany' : 'error')) } }
